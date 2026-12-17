@@ -1,196 +1,161 @@
-# DataOrbit — AI-Powered Data Analytics Platform
+# DataOrbit v1.0.0 — Intelligent Data Analytics Workspace
 
-![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg) ![Streamlit](https://img.shields.io/badge/Streamlit-Dark%20UI-6366F1.svg) ![LangChain](https://img.shields.io/badge/LangChain-LLM-1C3C3C.svg) ![LangGraph](https://img.shields.io/badge/LangGraph-9%20Agents-1C3C3C.svg) ![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
+![Python](https://img.shields.io/badge/python-3.10%2B-89977B.svg) ![Streamlit](https://img.shields.io/badge/Streamlit-3D%20Liquid%20Glass%20UI-C77F62.svg) ![LangChain](https://img.shields.io/badge/LangChain-LLM-B6A58A.svg) ![LangGraph](https://img.shields.io/badge/LangGraph-9%20Agents-89977B.svg) ![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)
 
-**DataOrbit** is a modular, security-first, AI-powered data analytics platform built with **Python**, **Streamlit**, **Pandas**, **Matplotlib**, **LangChain**, **LangGraph**, and the **Groq API**.
+## 1. Project Overview
 
-It combines deterministic statistical computing, data quality auditing, non-destructive interactive cleaning, zero-eval natural-language querying, 10 visualization types, 9-agent LangGraph orchestration, grounded AI insights, and 11-section Markdown/PDF report exports in a dark analytics dashboard.
-
----
-
-## Key Features
-
-- **Multi-Format Data Ingestion (`core/ingestion.py`)**: Upload **CSV, TSV, XLSX, XLS, and JSON** (auto-detected format, encoding fallback, Excel sheet selection, JSON orientation handling, duplicate column deduplication, size checks, pre-load preview, and bundled sample datasets).
-- **Advanced Deterministic Profiling (`core/profiling.py`)**: Column roles (numeric, categorical, datetime, boolean, identifier), constant columns, missing value analysis, IQR outlier detection, skewness, numeric/categorical distributions, memory usage, and Pearson correlation matrices.
-- **Data Quality Intelligence (`core/data_quality.py`)**: Transparent 0–100 Quality Score across Completeness, Uniqueness, Consistency, and Validity, cleanly separating **Confirmed Issues**, **Potential Issues**, and **Actionable Recommendations** without mutating your data.
-- **Interactive Non-Destructive Cleaning (`core/cleaning.py`)**: Remove duplicates, impute/drop missing values, rename/drop columns, convert dtypes, trim whitespace, normalize text, filter rows, and purge invalid records—with **Preview Before Applying**, before/after metrics, destructive confirmation, **Undo**, **Reset to Original**, and operation history.
-- **Zero-Eval Secure Query Engine (`core/query_engine.py`)**: Translates natural-language questions and session follow-ups into a strictly validated `StructuredQuerySpec` executed exclusively via Pandas APIs (**no `eval()` or `exec()`**). Supports filtering, aggregation, ranking, sorting, comparisons, grouping, time-series growth, trends, correlations, distributions, and missing values.
-- **Advanced Visualization Studio (`core/visualization.py`)**: Auto-recommended and customizable charts across **10 chart types** (`bar`, `horizontal_bar`, `line`, `area`, `histogram`, `pie`, `scatter`, `box`, `heatmap`, `correlation_matrix`) with PNG downloads.
-- **9-Agent LangGraph Pipeline (`agent/graph.py`)**: Conditional routing + parallel execution across **Data Understanding**, **Planner**, **Data Quality**, **Statistics || Query || Visualization**, **Insights**, **Validation**, and **Report**, with retries, timeouts, and observability traces.
-- **11-Section Executive Reports (`core/reporting.py`)**: Export professional **Markdown (`.md`)**, **PDF (`.pdf`)** with embedded chart images via ReportLab, and **Statistics CSV (`.csv`)**.
-- **Conversational Analytics & Session History (`ui/`)**: Follow-up context within the active session, clear-conversation control, and cross-dataset session history viewer.
-- **Observability & Security (`core/logging_utils.py`, `core/validation.py`)**: Secret-redacted structured logs, HTML escaping, filename/path-traversal sanitization, and prompt-injection delimiters for untrusted dataset cells.
+**DataOrbit** is a modular, security-hardened, AI-powered data analytics platform built with **Python**, **Streamlit**, **Pandas**, **Matplotlib**, **LangChain**, **LangGraph**, and the **Groq API**. It pairs deterministic statistical engines with a 9-agent LangGraph pipeline and a warm natural **3D Liquid Glass UI** (Light primary theme + Dark theme toggle).
 
 ---
 
-## Multi-Agent Workflow Architecture
+## 2. Features
 
-```text
-                  User Request
-                       |
-                       v
-              [data_understanding]
-                       |
-                       v
-                   [planner]
-                       |
-                       v
-                 [data_quality]
-                       |
-             (conditional fan-out)
-               /       |       \
-              v        v        v
-        [statistics] [query] [visualization]   <-- parallel branches
-               \       |       /
-                v      v      v
-                   [insight]
-                       |
-                       v
-                  [validation]
-                       |
-                       v
-                    [report]
-                       |
-                       v
-                      END
-```
-
-- **LangChain** (`agent/agents.py`, `core/query_engine.py`, `core/insights.py`) handles LLM calls, structured Pydantic schemas, and prompt templates.
-- **LangGraph** (`agent/graph.py`, `agent/nodes/pipeline_nodes.py`, `agent/state.py`) manages shared typed state, conditional fan-out, parallel merge, error isolation, and execution tracing.
-- **Core Deterministic Engines** (`core/`) guarantee that all numerical calculations use real dataset values—never LLM guesses.
+- **Multi-Format Ingestion**: CSV, TSV, XLSX, XLS, and JSON (`records`, `columns`, `index`, `split`, `values`, NDJSON) with encoding fallback, Excel sheet selection, duplicate column deduplication, ZIP-bomb checks, and pre-load preview.
+- **Deterministic Profiling**: Column role inference, missing-value analysis, IQR outlier detection, skewness, numeric/categorical distributions, memory usage, and correlation matrices.
+- **Non-Mutating Data Quality Agent**: Transparent 0–100 quality score across Completeness, Uniqueness, Consistency, and Validity, separating Confirmed Issues, Potential Issues, and Recommendations.
+- **Interactive Cleaning Workspace**: Non-destructive transformations with preview-before-apply, before/after comparison, destructive confirmation, Undo, Reset to Original, and operation history.
+- **Zero-Eval Secure Query Engine**: Translates natural-language questions and session follow-ups into a validated `StructuredQuerySpec` executed exclusively via Pandas (**zero `eval()` or `exec()`**).
+- **10 Theme-Adaptive Chart Types**: `bar`, `horizontal_bar`, `line`, `area`, `histogram`, `pie`, `scatter`, `box`, `heatmap`, and `correlation_matrix` with auto-recommendation and PNG export.
+- **9-Agent LangGraph Orchestration**: Conditional routing + parallel execution across Data Understanding, Planner, Data Quality, Statistics, Query, Visualization, Insights, Validation, and Report.
+- **11-Section Executive Reports**: Export Markdown (`.md`), ReportLab PDF (`.pdf` with embedded charts), and Statistics CSV (`.csv`).
+- **Light & Dark Liquid Glass UI**: Persistent Light/Dark theme switch, CSS 3D organic liquid orb hero (with `prefers-reduced-motion` support), Provider Health indicator, conversational history, and secret-redacted observability logs.
 
 ---
 
-## Repository Structure
+## 3. Screenshots
+
+*Run `streamlit run main.py` locally to preview the Light (warm cream/sage/terracotta) and Dark (deep olive/charcoal) 3D Liquid Glass workspaces across all 11 navigation sections.*
+
+---
+
+## 4. Architecture
 
 ```text
 Data_Analysis-main/
 ├── main.py                      # Streamlit entrypoint & 11-page router
 ├── requirements.txt             # Python dependencies
-├── .env.example                 # Environment variable template (no real secrets)
-├── .streamlit/config.toml         # Dark analytics theme & server settings
+├── .env.example                 # Env template (no secrets)
+├── .streamlit/config.toml         # Light primary theme & server settings
 ├── agent/
-│   ├── __init__.py
-│   ├── state.py                 # Typed AgentState + trace/error reducers
-│   ├── agents.py                # Groq LLM gateway, retries, planner/stats/viz/validation/report
+│   ├── state.py                 # Typed AgentState + parallel reducers
+│   ├── agents.py                # Groq LLM gateway, provider health, retries
 │   ├── graph.py                 # 9-node conditional + parallel LangGraph pipeline
-│   └── nodes/
-│       ├── __init__.py
-│       └── pipeline_nodes.py    # Isolated LangGraph node wrappers
+│   └── nodes/pipeline_nodes.py  # Isolated node wrappers
 ├── core/
-│   ├── __init__.py
-│   ├── config.py                # Typed env config & model presets
-│   ├── logging_utils.py         # Structured logging with secret redaction
+│   ├── config.py                # Env configuration & model presets
+│   ├── logging_utils.py         # Secret-redacted structured logging
 │   ├── validation.py            # Security validators, HTML escape, prompt sanitization
-│   ├── ingestion.py             # CSV, TSV, XLSX, XLS, JSON loader & normalizer
-│   ├── profiling.py             # Deterministic statistical profiling
-│   ├── data_quality.py          # Quality scoring & confirmed/potential issue detection
-│   ├── cleaning.py              # Non-destructive cleaning manager (preview/undo/reset)
-│   ├── query_engine.py          # Zero-eval constrained analytical query engine
-│   ├── visualization.py         # 10 chart types + auto-recommendation
-│   ├── insights.py              # Numerically grounded insights engine
-│   └── reporting.py             # 11-section Markdown, PDF (ReportLab), CSV exporter
+│   ├── ingestion.py             # Multi-format loader + XLSX ZIP safety
+│   ├── profiling.py             # Deterministic profiling engine
+│   ├── data_quality.py          # Non-mutating quality scoring
+│   ├── cleaning.py              # Non-destructive CleaningManager
+│   ├── query_engine.py          # Zero-eval StructuredQuerySpec engine
+│   ├── visualization.py         # 10 theme-adaptive chart types
+│   ├── insights.py              # Grounded deterministic + AI insights
+│   └── reporting.py             # 11-section MD, PDF, and CSV exporter
 ├── ui/
-│   ├── __init__.py
-│   ├── theme.py                 # Dark analytics CSS & safe HTML helpers
-│   ├── state.py                 # Session state, caching, conversation & history helpers
-│   ├── components/              # Sidebar navigation & pipeline diagram
+│   ├── theme.py                 # Warm Light/Dark CSS tokens & 3D Liquid Orb
+│   ├── state.py                 # Session state, cache versioning, temp pruning
+│   ├── components/              # Sidebar (theme switch, health) & pipeline view
 │   └── pages/                   # 11 modular workspace sections
-├── tests/                       # Offline pytest suite (mocked LLM calls)
+├── tests/                       # 25-test offline pytest suite
 ├── data/                        # Bundled sample CSV datasets
-└── docs/                        # Audit, installation, LangChain, LangGraph & final reports
+└── docs/                        # Audit, install, LangChain/LangGraph & release reports
 ```
 
 ---
 
-## Technology Stack
+## 5. Technology Stack
 
-| Layer | Technology |
-|---|---|
-| Frontend / Dashboard | Streamlit (dark theme) |
-| Data & Numerics | Pandas, NumPy |
-| Visualization | Matplotlib |
-| LLM & Structured Output | LangChain, `langchain-groq` (Groq API) |
-| Agent Orchestration | LangGraph |
-| File Parsing | `openpyxl` (`.xlsx`), `xlrd` (`.xls`), Pandas CSV/TSV/JSON |
-| PDF Reporting | ReportLab |
-| Testing | Pytest |
+Python 3.10+ · Streamlit · Pandas · NumPy · Matplotlib · LangChain · `langchain-groq` · LangGraph · OpenPyXL · xlrd · ReportLab · Pytest
 
 ---
 
-## Installation & Running Locally
+## 6. Installation
 
-See [docs/INSTALL.md](docs/INSTALL.md) for full details. Quick start:
-
-```bash
+```powershell
 python -m venv .venv
-# Windows PowerShell:
-.venv\Scripts\Activate.ps1
-# Linux/macOS:
-# source .venv/bin/activate
-
+.venv\Scripts\Activate.ps1   # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
-copy .env.example .env   # Windows (or: cp .env.example .env on Linux/macOS)
-# Add your GROQ_API_KEY inside .env
+```
 
+---
+
+## 7. Environment Setup
+
+```powershell
+copy .env.example .env
+```
+
+Set `GROQ_API_KEY` (and optionally `GROQ_MODEL_NAME`, default `openai/gpt-oss-120b`) in `.env`. Never commit `.env`.
+
+---
+
+## 8. Running Locally
+
+```powershell
 streamlit run main.py
 ```
 
 ---
 
-## Environment Variables
+## 9. Supported File Formats
 
-| Variable | Default | Description |
-|---|---|---|
-| `GROQ_API_KEY` | *(required for AI)* | Groq API key from [console.groq.com/keys](https://console.groq.com/keys) |
-| `GROQ_MODEL_NAME` | `openai/gpt-oss-120b` | Groq chat model (configurable in `.env` or **Settings**) |
-| `DATAORBIT_MAX_UPLOAD_MB` | `50` | Maximum allowed dataset file size in MB |
-| `DATAORBIT_MAX_RESULT_ROWS` | `50` | Maximum rows returned per query result |
-| `DATAORBIT_LLM_TIMEOUT_SECONDS` | `45` | Timeout per Groq API call |
-| `DATAORBIT_LLM_MAX_RETRIES` | `2` | Retries on transient LLM errors |
-| `DATAORBIT_LOG_LEVEL` | `INFO` | Logging verbosity (`INFO`, `DEBUG`, `WARNING`) |
+- `.csv` (UTF-8-SIG, UTF-8, CP1252, Latin-1 encoding fallback)
+- `.tsv` (tab-delimited)
+- `.xlsx` (with ZIP-bomb check & sheet selection)
+- `.xls` (legacy Excel via `xlrd`)
+- `.json` (`auto`, `records`, `columns`, `index`, `split`, `values`, NDJSON)
 
 ---
 
-## Running Automated Tests
+## 10. AI Configuration
 
-All core tests run offline without external API access (LLM calls are mocked):
+- Provider: **Groq** via `ChatGroq` (`GROQ_API_KEY`, `GROQ_MODEL_NAME`).
+- Includes bounded retries (`DATAORBIT_LLM_MAX_RETRIES`), timeouts (`DATAORBIT_LLM_TIMEOUT_SECONDS`), and a live **Provider Health Indicator** in **Dashboard**, **Sidebar**, and **Settings**.
+- Deterministic profiling, quality, cleaning, visualization, and fallback reporting remain fully usable when offline or without an API key.
 
-```bash
-pytest -v
+---
+
+## 11. Multi-Agent Workflow
+
+`START -> data_understanding -> planner -> data_quality -> [statistics || query || visualization] -> insight -> validation -> report -> END`
+
+See [docs/LANGGRAPH_USAGE.md](docs/LANGGRAPH_USAGE.md) and [docs/LANGCHAIN_USAGE.md](docs/LANGCHAIN_USAGE.md).
+
+---
+
+## 12. Security Notes
+
+- **Zero `eval()`/`exec()`** in query execution.
+- **Prompt Injection Defense**: Dataset cells sanitized and wrapped in `<UNTRUSTED_DATASET_...>` tags.
+- **Upload & Archive Safety**: File size bounds (`DATAORBIT_MAX_UPLOAD_MB`), ZIP uncompressed-size cap for `.xlsx`, path traversal sanitization, HTML escaping, and secret-redacted logs.
+
+---
+
+## 13. Testing
+
+```powershell
+.venv\Scripts\python.exe -m pytest -v
 ```
 
 ---
 
-## Security Safeguards
+## 14. Deployment
 
-- **Zero `eval()` / `exec()`**: All natural-language queries compile to a constrained Pydantic `StructuredQuerySpec` validated against exact DataFrame columns, whitelisted operators, and row limits.
-- **Untrusted Data Isolation**: Dataset values embedded in LLM prompts are length-bounded, stripped of control characters, filtered for prompt-injection phrases, and enclosed in `<UNTRUSTED_DATASET_...>` tags.
-- **XSS & Traversal Prevention**: All filenames and UI strings rendered in HTML pass through `html.escape()` and path-traversal sanitizers (`sanitize_filename`, `ensure_path_within`).
-- **Secret Protection**: `.env` is gitignored, secrets are never logged (automatic redaction filter), and runtime session keys entered in Settings stay strictly in process memory.
+- **Streamlit Community Cloud**: Point entrypoint to `main.py`, ensure `.env` and `.venv` are not committed, and configure `GROQ_API_KEY` in App Secrets.
+- **Alternative (Docker / VPS)**: Use `.devcontainer/devcontainer.json` or run `streamlit run main.py --server.headless true --server.port 8501` behind a reverse proxy if datasets exceed Community Cloud memory limits.
 
 ---
 
-## Deployment Readiness (Streamlit Community Cloud)
+## 15. Limitations
 
-1. Push the repository **without** `.env` or `.venv` (both are ignored in `.gitignore`).
-2. Create a new app on Streamlit Community Cloud pointing to `main.py`.
-3. Add `GROQ_API_KEY` (and optionally `GROQ_MODEL_NAME`) in Streamlit's **App Secrets** (`Secrets` TOML panel).
-4. `.streamlit/config.toml` automatically sets headless server mode, 200 MB server upload limit, and dark theme.
+- Session history and conversations are stored in Streamlit session state (no persistent database).
+- Live AI features require a valid `GROQ_API_KEY` and network access.
 
 ---
 
-## Limitations & Troubleshooting
+## 16. Future Roadmap
 
-- **LLM Features Without API Key**: Profiling, Data Quality, Data Cleaning, Explorer, Visualization Studio, and deterministic Reports work 100% offline; AI query planning and narrative synthesis require a valid `GROQ_API_KEY`.
-- **Session Memory**: Conversation and analysis history are intentionally session-scoped (no mandatory database). Refreshing the browser clears session state.
-- **Very Large Files**: Files exceeding `DATAORBIT_MAX_UPLOAD_MB` are rejected upfront to protect memory.
-- **Groq Timeout / Rate Limits**: Adjust `GROQ_MODEL_NAME` in **Settings** (e.g., `llama-3.1-8b-instant`) or increase `DATAORBIT_LLM_TIMEOUT_SECONDS`.
-
----
-
-## Roadmap
-
-- Optional Parquet & DuckDB connector for multi-million-row datasets
-- Interactive Plotly chart zoom/hover mode alongside static PNG exports
-- Saved cleaning recipe JSON export/import for repeatable ETL pipelines
+- Optional Parquet/DuckDB backend for multi-million-row datasets.
+- Exportable/importable cleaning recipe JSON pipelines.
