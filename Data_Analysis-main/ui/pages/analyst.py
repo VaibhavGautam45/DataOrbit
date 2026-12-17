@@ -24,7 +24,7 @@ from ui.components.pipeline_view import (
     render_pipeline_diagram,
 )
 from ui.state import clear_conversation, clear_overview, record_session_history
-from ui.theme import section_title
+from ui.theme import get_theme_mode, section_title
 
 EXAMPLE_QUESTIONS = [
     "Summarize this dataset.",
@@ -43,6 +43,10 @@ def _on_suggestion() -> None:
     if choice:
         st.session_state["question_input"] = choice
     st.session_state["suggestion_pill"] = None
+
+
+def _clear_question_input() -> None:
+    st.session_state["question_input"] = ""
 
 
 def _run_ai_workflow(question: str, *, full: bool) -> None:
@@ -80,6 +84,7 @@ def _run_ai_workflow(question: str, *, full: bool) -> None:
                     dataset_name=dataset_name,
                     include_query=False,
                     conversation_history=st.session_state.get("history"),
+                    theme=get_theme_mode(),
                 ):
                     st.session_state["last_chart_dir"] = state.get("chart_dir")
                     label, desc = PIPELINE_STEPS.get(node_name, (node_name.title(), "completed"))
@@ -167,12 +172,18 @@ def render_analyst_page() -> None:
         c1, c2, c3, c4 = st.columns([2, 2, 1.2, 1.2])
         ask_clicked = c1.button("Ask Question", type="primary", icon=":material/send:", width="stretch")
         full_clicked = c2.button("Run Full 9-Agent Pipeline", icon=":material/hub:", width="stretch")
-        if c3.button("Clear Conversation", icon=":material/chat_bubble_outline:", width="stretch"):
-            clear_conversation()
-            st.rerun()
-        if c4.button("Clear Input", icon=":material/backspace:", width="stretch"):
-            st.session_state["question_input"] = ""
-            st.rerun()
+        c3.button(
+            "Clear Conversation",
+            icon=":material/chat_bubble_outline:",
+            width="stretch",
+            on_click=clear_conversation,
+        )
+        c4.button(
+            "Clear Input",
+            icon=":material/backspace:",
+            width="stretch",
+            on_click=_clear_question_input,
+        )
 
     if ask_clicked or full_clicked:
         clean_q = question.strip()
@@ -256,7 +267,24 @@ def render_analyst_page() -> None:
                 st.image(ch["path"], width="stretch")
 
     with t_insights:
+        bundle = result.get("insights_bundle")
+        if bundle and getattr(bundle, "structured_insights", None):
+            with st.container(border=True):
+                section_title("Deterministic Evidence & Findings", "Computed directly from dataset values.")
+                for ins in bundle.structured_insights:
+                    st.markdown(f"- **{ins.headline}** (`{ins.category}`): {ins.fact_statement}")
+            if getattr(bundle, "recommendations", None):
+                with st.container(border=True):
+                    section_title("Recommendations", "Actionable next steps grounded in observed patterns.")
+                    for rec in bundle.recommendations:
+                        st.markdown(f"- {rec}")
+            if getattr(bundle, "limitations", None):
+                with st.container(border=True):
+                    section_title("Limitations & Scope")
+                    for lim in bundle.limitations:
+                        st.markdown(f"- {lim}")
         with st.container(border=True):
+            section_title("AI-Generated Interpretation", "Natural-language synthesis grounded in computed statistics.")
             st.markdown(result.get("insights") or "No insights generated.")
 
     with t_val:

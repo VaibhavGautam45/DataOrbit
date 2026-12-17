@@ -44,13 +44,24 @@ def render_settings_page() -> None:
             placeholder="gsk_... (leave blank to use .env)",
         )
 
-        if st.button("Apply Runtime Settings", type="primary", icon=":material/save:"):
+        c_apply, c_ping = st.columns([1, 1])
+        if c_apply.button("Apply Runtime Settings", type="primary", icon=":material/save:", width="stretch"):
             os.environ["GROQ_MODEL_NAME"] = chosen_model
             agents.GROQ_MODEL_NAME = chosen_model
             if session_key.strip():
                 os.environ["GROQ_API_KEY"] = session_key.strip()
+            st.session_state["provider_health"] = agents.check_provider_health(ping_live=False)
             st.success(f"Active model set to `{chosen_model}` for this session.")
             st.rerun()
+
+        if c_ping.button("Verify Provider Connection", icon=":material/network_check:", width="stretch"):
+            with st.spinner("Testing Groq provider connectivity..."):
+                health = agents.check_provider_health(ping_live=True)
+                st.session_state["provider_health"] = health
+                if health.reachable:
+                    st.success(f"{health.provider} ({health.model}): {health.status_label}")
+                else:
+                    st.warning(f"{health.provider}: {health.status_label} — {health.error or ''}")
 
         st.caption(
             f"API Key Status: **{'Configured' if agents.is_api_key_configured() else 'Missing'}** · "

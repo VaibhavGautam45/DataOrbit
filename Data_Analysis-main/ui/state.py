@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import shutil
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -39,10 +40,30 @@ NAV_SECTIONS = [
 MAX_HISTORY_ITEMS = 40
 
 
+def prune_stale_temp_dirs(max_age_seconds: int = 21600) -> int:
+    """Remove stale DataOrbit temporary chart directories older than max_age_seconds."""
+    removed = 0
+    tmp_root = Path(tempfile.gettempdir())
+    now = time.time()
+    for prefix in ("dataorbit_charts_", "dataorbit_studio_", "ai_data_analyst_charts_"):
+        for candidate in tmp_root.glob(f"{prefix}*"):
+            if not candidate.is_dir():
+                continue
+            try:
+                if now - candidate.stat().st_mtime > max_age_seconds:
+                    shutil.rmtree(candidate, ignore_errors=True)
+                    removed += 1
+            except OSError:
+                continue
+    return removed
+
+
 def init_session_state() -> None:
     """Initialize all required Streamlit session state keys safely across reruns."""
     defaults: Dict[str, Any] = {
         "nav_page": "Dashboard",
+        "theme_mode": "dark",  # Matches the dark emerald liquid-glass UI
+        "provider_health": None,
         "df": None,
         "dataset_version": 0,
         "file_name": None,
@@ -57,16 +78,21 @@ def init_session_state() -> None:
         "last_chart_dir": None,
         "studio_chart_dir": None,
         "studio_charts": [],
+        "dashboard_chart_cache": None,
         "history": [],  # Active dataset conversational Q&A turns
         "analysis_history": [],  # Session-level cross-dataset history
         "load_error": None,
         "uploader_key": 0,
         "question_input": "",
         "runtime_model": None,
+        "temp_pruned": False,
     }
     for key, val in defaults.items():
         if key not in st.session_state:
             st.session_state[key] = val
+    if not st.session_state["temp_pruned"]:
+        prune_stale_temp_dirs()
+        st.session_state["temp_pruned"] = True
 
 
 def cleanup_temp_dir(key: str) -> None:
@@ -94,6 +120,7 @@ def clear_results() -> None:
     clear_overview()
     cleanup_temp_dir("studio_chart_dir")
     st.session_state["studio_charts"] = []
+    st.session_state["dashboard_chart_cache"] = None
     clear_conversation()
 
 

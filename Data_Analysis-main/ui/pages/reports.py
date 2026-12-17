@@ -18,7 +18,7 @@ from core.reporting import (
     statistics_to_csv_bytes,
 )
 from ui.state import get_active_profile, get_active_quality, get_studio_chart_dir, record_session_history
-from ui.theme import section_title
+from ui.theme import get_theme_mode, section_title
 
 
 def render_reports_page() -> None:
@@ -51,7 +51,7 @@ def render_reports_page() -> None:
             stats = agents.compute_statistics(df, plan)
             chart_dir = get_studio_chart_dir()
             charts = (st.session_state.get("studio_charts") or []) or agents.create_charts(
-                df, plan, chart_dir, profile=prof
+                df, plan, chart_dir, profile=prof, theme=get_theme_mode()
             )
             llm_ins = None
             if agents.is_api_key_configured():

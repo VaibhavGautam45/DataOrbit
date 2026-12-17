@@ -19,7 +19,7 @@ from core.visualization import (
     render_chart,
 )
 from ui.state import get_active_profile, get_studio_chart_dir
-from ui.theme import section_title
+from ui.theme import get_theme_mode, section_title
 
 CHART_LABELS = {
     "bar": "Bar Chart",
@@ -89,6 +89,7 @@ def render_visualizations_page() -> None:
             aggregation=agg,
             top_n=int(top_n),
             bins=int(bins),
+            theme=get_theme_mode(),
         )
         try:
             art = render_chart(df, spec, chart_dir)
@@ -100,7 +101,7 @@ def render_visualizations_page() -> None:
             st.error(f"Could not generate chart: {exc}", icon=":material/error:")
 
     if auto_btn:
-        specs = recommend_charts(df, profile=prof)
+        specs = recommend_charts(df, profile=prof, theme=get_theme_mode())
         generated = []
         for s in specs:
             try:
