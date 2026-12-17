@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import io
 import json
+import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import BinaryIO, Dict, List, Optional, Tuple, Union
@@ -212,12 +213,33 @@ def _load_delimited(raw: bytes, sep: str) -> Tuple[pd.DataFrame, str, List[str]]
     )
 
 
+def _validate_xlsx_zip_safety(raw: bytes, max_uncompressed_mb: int = 250) -> None:
+    """Guard against corrupted or ZIP-bomb XLSX archives before openpyxl parsing."""
+    buf = io.BytesIO(raw)
+    if not zipfile.is_zipfile(buf):
+        raise ValueError("The uploaded XLSX file is not a valid ZIP-based Excel workbook.")
+    buf.seek(0)
+    try:
+        with zipfile.ZipFile(buf, "r") as zf:
+            total_uncompressed = sum(info.file_size for info in zf.infolist())
+            max_bytes = max_uncompressed_mb * 1024 * 1024
+            if total_uncompressed > max_bytes:
+                raise ValueError(
+                    f"Excel archive uncompressed size ({total_uncompressed / (1024 * 1024):.1f} MB) "
+                    f"exceeds safety limit ({max_uncompressed_mb} MB)."
+                )
+    except zipfile.BadZipFile as exc:
+        raise ValueError(f"Corrupted XLSX archive: {exc}") from exc
+
+
 def _load_excel(
     raw: bytes,
     fmt: str,
     sheet_name: Optional[str] = None,
 ) -> Tuple[pd.DataFrame, str, List[str], List[str]]:
     """Read XLSX or XLS workbook with sheet discovery."""
+    if fmt == "xlsx":
+        _validate_xlsx_zip_safety(raw)
     engine = "openpyxl" if fmt == "xlsx" else "xlrd"
     warnings: List[str] = []
     try:

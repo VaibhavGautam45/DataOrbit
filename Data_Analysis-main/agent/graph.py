@@ -114,6 +114,7 @@ def run_analysis(
     dataset_name: str = "Active Dataset",
     include_query: bool = True,
     conversation_history: Optional[List[Dict[str, Any]]] = None,
+    theme: str = "light",
 ) -> AgentState:
     """Execute the full LangGraph pipeline once and return final AgentState."""
     compiled_graph = build_graph()
@@ -126,6 +127,7 @@ def run_analysis(
         "chart_dir": chart_dir,
         "include_query": include_query,
         "full_pipeline": True,
+        "theme": theme,
         "conversation_history": conversation_history or [],
         "execution_trace": [],
         "node_errors": [],
@@ -141,6 +143,7 @@ def stream_analysis(
     dataset_name: str = "Active Dataset",
     include_query: bool = False,
     conversation_history: Optional[List[Dict[str, Any]]] = None,
+    theme: str = "light",
 ) -> Iterator[Tuple[str, AgentState]]:
     """
     Stream the LangGraph pipeline, yielding (node_name, merged_state) as each node completes.
@@ -155,6 +158,7 @@ def stream_analysis(
         "chart_dir": chart_dir,
         "include_query": include_query,
         "full_pipeline": True,
+        "theme": theme,
         "conversation_history": conversation_history or [],
         "execution_trace": [],
         "node_errors": [],

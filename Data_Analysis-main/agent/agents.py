@@ -12,13 +12,14 @@ Preserves all public symbols expected by DataOrbit (`GROQ_MODEL_NAME`,
 from __future__ import annotations
 
 import time
+from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, TypeVar
 
 import pandas as pd
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_groq import ChatGroq
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from core.config import get_config, get_groq_api_key, is_api_key_configured as _cfg_key_ok
 from core.data_quality import DataQualityReport
@@ -77,6 +78,84 @@ def get_llm(
 def is_api_key_configured(override_key: Optional[str] = None) -> bool:
     """Quick check used by the UI to show API status without raising."""
     return _cfg_key_ok(override_key)
+
+
+@dataclass(frozen=True)
+class ProviderHealth:
+    """Structured health status for the configured LLM provider."""
+
+    configured: bool
+    reachable: Optional[bool]
+    provider: str
+    model: str
+    status_label: str
+    latency_ms: Optional[float] = None
+    error: Optional[str] = None
+
+
+def check_provider_health(*, ping_live: bool = False) -> ProviderHealth:
+    """
+    Check Groq configuration and optionally run a minimal bounded live ping.
+    Never exposes API keys or crashes on network/rate-limit/timeout errors.
+    """
+    model = get_active_model_name()
+    if not is_api_key_configured():
+        return ProviderHealth(
+            configured=False,
+            reachable=False,
+            provider="Groq",
+            model=model,
+            status_label="Offline (API key missing — deterministic mode active)",
+            error="GROQ_API_KEY is not configured.",
+        )
+
+    if not ping_live:
+        return ProviderHealth(
+            configured=True,
+            reachable=None,
+            provider="Groq",
+            model=model,
+            status_label="Configured (Ready)",
+        )
+
+    t0 = time.perf_counter()
+    try:
+        from langchain_core.messages import HumanMessage
+
+        llm = get_llm(temperature=0.0)
+        resp = llm.invoke([HumanMessage(content="Reply with OK")])
+        text = str(getattr(resp, "content", "") or "").strip()
+        latency = round((time.perf_counter() - t0) * 1000.0, 1)
+        if not text:
+            return ProviderHealth(
+                configured=True,
+                reachable=False,
+                provider="Groq",
+                model=model,
+                status_label="Degraded (Empty model response)",
+                latency_ms=latency,
+                error="Provider returned an empty response.",
+            )
+        return ProviderHealth(
+            configured=True,
+            reachable=True,
+            provider="Groq",
+            model=model,
+            status_label=f"Healthy ({latency:.0f} ms)",
+            latency_ms=latency,
+        )
+    except Exception as exc:  # noqa: BLE001
+        latency = round((time.perf_counter() - t0) * 1000.0, 1)
+        log_event("provider_health_check_failed", level="WARNING", error=str(exc))
+        return ProviderHealth(
+            configured=True,
+            reachable=False,
+            provider="Groq",
+            model=model,
+            status_label="Unreachable (Deterministic mode active)",
+            latency_ms=latency,
+            error=str(exc),
+        )
 
 
 def invoke_with_retry(fn: Callable[[], _T], *, operation_name: str, max_attempts: int = 2) -> _T:
@@ -354,6 +433,7 @@ def create_charts(
     plan: AnalysisPlan,
     output_dir: str,
     profile: Optional[DatasetProfile] = None,
+    theme: str = "light",
 ) -> List[Dict[str, str]]:
     """
     Create question-relevant charts using the advanced Visualization Engine.
@@ -365,6 +445,7 @@ def create_charts(
         preferred_types=plan.chart_types,
         groupby_col=plan.groupby_column,
         metric_col=plan.metric_column,
+        theme=theme,
     )
     charts: List[Dict[str, str]] = []
     for spec in specs:

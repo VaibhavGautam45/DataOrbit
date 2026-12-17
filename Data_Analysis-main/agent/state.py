@@ -22,6 +22,7 @@ class AgentState(TypedDict, total=False):
     conversation_history: List[Dict[str, Any]]
     include_query: bool
     full_pipeline: bool
+    theme: str
 
     # Agent outputs
     profile: Any  # core.profiling.DatasetProfile

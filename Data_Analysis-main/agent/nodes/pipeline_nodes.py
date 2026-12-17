@@ -166,6 +166,7 @@ def visualization_node(state: AgentState) -> Dict[str, Any]:
             state["plan"],
             state["chart_dir"],
             profile=state.get("profile"),
+            theme=state.get("theme", "light"),
         )
         return {
             "charts": charts,

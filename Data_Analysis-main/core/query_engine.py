@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Literal, Optional, Tuple, Union
 
 import numpy as np
 import pandas as pd
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from core.config import get_config
 from core.logging_utils import log_event
@@ -88,17 +88,17 @@ class StructuredQuerySpec(BaseModel):
         "dataset_summary",
         "not_found",
     ] = Field(description="Analytical operation type to execute.")
-    filters: List[FilterCondition] = Field(
+    filters: Optional[List[FilterCondition]] = Field(
         default_factory=list,
-        description="Optional row filter conditions applied before aggregation/grouping.",
+        description="Optional row filter conditions applied before aggregation/grouping. Use [] if none.",
     )
-    filter_logic: Literal["and", "or"] = Field(
+    filter_logic: Optional[Literal["and", "or"]] = Field(
         default="and",
         description="How multiple filter conditions are combined.",
     )
-    groupby_columns: List[str] = Field(
+    groupby_columns: Optional[List[str]] = Field(
         default_factory=list,
-        description="Categorical/dimension column(s) to group or segment by.",
+        description="Categorical/dimension column(s) to group or segment by. Use [] if none.",
     )
     metric_column: Optional[str] = Field(
         default=None,
@@ -116,33 +116,33 @@ class StructuredQuerySpec(BaseModel):
         default=None,
         description="Time bucketing granularity for time_series/trend.",
     )
-    aggregation: Literal["sum", "mean", "median", "min", "max", "count", "nunique", "std"] = Field(
+    aggregation: Optional[Literal["sum", "mean", "median", "min", "max", "count", "nunique", "std"]] = Field(
         default="sum",
         description="Aggregation function to compute.",
     )
-    select_columns: List[str] = Field(
+    select_columns: Optional[List[str]] = Field(
         default_factory=list,
-        description="Columns to include in record-level outputs or missing_values checks.",
+        description="Columns to include in record-level outputs or missing_values checks. Use [] if none.",
     )
     sort_by: Optional[str] = Field(
         default=None,
         description="Column name (or 'metric') to sort results by.",
     )
-    sort_ascending: bool = Field(
+    sort_ascending: Optional[bool] = Field(
         default=False,
         description="Sort ascending (True for lowest/bottom) or descending (False for highest/top).",
     )
-    limit: int = Field(
+    limit: Optional[int] = Field(
         default=15,
         ge=1,
         le=100,
         description="Maximum number of rows/groups to return.",
     )
-    include_period_growth: bool = Field(
+    include_period_growth: Optional[bool] = Field(
         default=False,
         description="True when period-over-period growth or declining trends are requested.",
     )
-    calculation_description: str = Field(
+    calculation_description: Optional[str] = Field(
         default="",
         description="Short plain-English description of the calculation method.",
     )
@@ -150,6 +150,36 @@ class StructuredQuerySpec(BaseModel):
         default=None,
         description="Optional note if the dataset only partially covers what the user asked.",
     )
+
+    @field_validator("filters", "groupby_columns", "select_columns", mode="before")
+    @classmethod
+    def _coerce_none_list(cls, v: Any) -> list:
+        return [] if v is None else v
+
+    @field_validator("filter_logic", mode="before")
+    @classmethod
+    def _coerce_filter_logic(cls, v: Any) -> str:
+        return "and" if v is None else v
+
+    @field_validator("aggregation", mode="before")
+    @classmethod
+    def _coerce_aggregation(cls, v: Any) -> str:
+        return "sum" if v is None else v
+
+    @field_validator("sort_ascending", "include_period_growth", mode="before")
+    @classmethod
+    def _coerce_bool(cls, v: Any) -> bool:
+        return False if v is None else bool(v)
+
+    @field_validator("limit", mode="before")
+    @classmethod
+    def _coerce_limit(cls, v: Any) -> int:
+        return 15 if v is None else int(v)
+
+    @field_validator("calculation_description", mode="before")
+    @classmethod
+    def _coerce_desc(cls, v: Any) -> str:
+        return "" if v is None else str(v)
 
 
 @dataclass

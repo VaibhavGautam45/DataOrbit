@@ -47,11 +47,38 @@ SUPPORTED_CHART_TYPES = (
     "correlation_matrix",
 )
 
-# Palette aligned with DataOrbit's indigo/cyan/emerald dark analytics aesthetic
-_PALETTE = [
-    "#6366F1", "#22D3EE", "#10B981", "#F59E0B",
-    "#EC4899", "#8B5CF6", "#3B82F6", "#14B8A6",
+# Multi-series palette matching the GlassDash emerald / sand / terracotta / teal / gold bars
+_LIGHT_PALETTE = [
+    "#4F9D7A", "#C8B58A", "#D48470", "#5BB5AF",
+    "#C99B4E", "#6E9A7D", "#B87356", "#8A9486",
 ]
+_DARK_PALETTE = [
+    "#58B388", "#D8C7A0", "#DF8B78", "#66C4BE",
+    "#D6A85A", "#77B28C", "#E0977B", "#9BB0A5",
+]
+
+_THEME_TOKENS = {
+    "light": {
+        "fig_bg": "#FFFFFF",
+        "ax_bg": "#FAF9F5",
+        "text": "#252820",
+        "muted": "#777C70",
+        "spine": "#DEDCD2",
+        "grid": "#EAE7DE",
+        "edge": "#FFFFFF",
+        "palette": _LIGHT_PALETTE,
+    },
+    "dark": {
+        "fig_bg": "#16231D",
+        "ax_bg": "#131E19",
+        "text": "#F1F5F2",
+        "muted": "#9AA8A0",
+        "spine": "#263830",
+        "grid": "#203029",
+        "edge": "#16231D",
+        "palette": _DARK_PALETTE,
+    },
+}
 
 
 @dataclass
@@ -66,6 +93,7 @@ class ChartSpec:
     aggregation: str = "sum"  # sum, mean, count, median
     top_n: int = 12
     bins: int = 20
+    theme: str = "light"
 
 
 @dataclass
@@ -79,20 +107,26 @@ class ChartArtifact:
     columns_used: List[str] = field(default_factory=list)
 
 
-def _apply_chart_style(fig: plt.Figure, ax: plt.Axes) -> None:
-    """Apply clean, readable dark-canvas styling compatible with both UI and PDF."""
-    fig.patch.set_facecolor("#0F172A")
-    ax.set_facecolor("#1E293B")
-    ax.tick_params(colors="#CBD5E1", labelsize=9)
-    ax.xaxis.label.set_color("#E2E8F0")
-    ax.yaxis.label.set_color("#E2E8F0")
-    ax.title.set_color("#F8FAFC")
+def _get_tokens(theme: str) -> Dict[str, Any]:
+    return _THEME_TOKENS["dark"] if theme == "dark" else _THEME_TOKENS["light"]
+
+
+def _apply_chart_style(fig: plt.Figure, ax: plt.Axes, theme: str = "light") -> Dict[str, Any]:
+    """Apply warm editorial light or dark styling with accessible contrast."""
+    tok = _get_tokens(theme)
+    fig.patch.set_facecolor(tok["fig_bg"])
+    ax.set_facecolor(tok["ax_bg"])
+    ax.tick_params(colors=tok["muted"], labelsize=9)
+    ax.xaxis.label.set_color(tok["text"])
+    ax.yaxis.label.set_color(tok["text"])
+    ax.title.set_color(tok["text"])
     for spine in ("top", "right"):
         ax.spines[spine].set_visible(False)
     for spine in ("bottom", "left"):
-        ax.spines[spine].set_color("#334155")
-    ax.grid(True, linestyle="--", linewidth=0.5, alpha=0.35, color="#475569")
+        ax.spines[spine].set_color(tok["spine"])
+    ax.grid(True, linestyle="--", linewidth=0.6, alpha=0.55, color=tok["grid"])
     ax.set_axisbelow(True)
+    return tok
 
 
 def _save_figure(fig: plt.Figure, output_dir: str, prefix: str) -> str:
@@ -164,10 +198,12 @@ def render_chart(
         title = spec.title or f"{metric_label} by {spec.x_col}"
 
         fig, ax = plt.subplots(figsize=(7.5, 4.4))
-        _apply_chart_style(fig, ax)
+        tok = _apply_chart_style(fig, ax, spec.theme)
+        pal = tok["palette"]
 
         if ctype == "bar":
-            ax.bar(labels, vals, color=_PALETTE[0], edgecolor="#818CF8", linewidth=0.6)
+            bar_colors = [pal[i % len(pal)] for i in range(len(labels))]
+            ax.bar(labels, vals, color=bar_colors, edgecolor="none", width=0.58)
             ax.set_xlabel(spec.x_col, fontsize=10)
             ax.set_ylabel(metric_label, fontsize=10)
             plt.setp(ax.get_xticklabels(), rotation=30, ha="right")
@@ -175,7 +211,8 @@ def render_chart(
                 ax.set_ylim(bottom=0)
         else:
             y_pos = np.arange(len(labels))
-            ax.barh(y_pos, vals[::-1], color=_PALETTE[1], edgecolor="#67E8F9", linewidth=0.6)
+            bar_colors = [pal[i % len(pal)] for i in range(len(labels))][::-1]
+            ax.barh(y_pos, vals[::-1], color=bar_colors, edgecolor="none", height=0.58)
             ax.set_yticks(y_pos)
             ax.set_yticklabels(labels[::-1])
             ax.set_xlabel(metric_label, fontsize=10)
@@ -229,9 +266,10 @@ def render_chart(
 
         title = spec.title or f"{spec.y_col} Trend over {spec.x_col}"
         fig, ax = plt.subplots(figsize=(7.5, 4.4))
-        _apply_chart_style(fig, ax)
+        tok = _apply_chart_style(fig, ax, spec.theme)
+        pal = tok["palette"]
 
-        color = _PALETTE[1] if ctype == "line" else _PALETTE[0]
+        color = pal[1] if ctype == "line" else pal[0]
         ax.plot(x_vals, y_vals, color=color, linewidth=2.2, marker="o", markersize=4)
         if ctype == "area":
             ax.fill_between(range(len(x_vals)) if not isinstance(x_vals, pd.DatetimeIndex) and not np.issubdtype(np.asarray(x_vals).dtype, np.number) else x_vals, y_vals, color=color, alpha=0.25)
@@ -256,12 +294,13 @@ def render_chart(
 
         title = spec.title or f"Distribution of {target}"
         fig, ax = plt.subplots(figsize=(7.5, 4.4))
-        _apply_chart_style(fig, ax)
+        tok = _apply_chart_style(fig, ax, spec.theme)
+        pal = tok["palette"]
         bins = min(max(5, spec.bins), max(5, int(series.nunique())))
-        ax.hist(series.values, bins=bins, color=_PALETTE[2], edgecolor="#0F172A", alpha=0.88)
-        ax.axvline(float(series.mean()), color="#F59E0B", linestyle="--", linewidth=1.6, label=f"Mean: {series.mean():.2f}")
-        ax.axvline(float(series.median()), color="#22D3EE", linestyle=":", linewidth=1.6, label=f"Median: {series.median():.2f}")
-        ax.legend(facecolor="#0F172A", edgecolor="#334155", labelcolor="#E2E8F0", fontsize=8.5)
+        ax.hist(series.values, bins=bins, color=pal[0], edgecolor=tok["edge"], alpha=0.88)
+        ax.axvline(float(series.mean()), color=pal[1], linestyle="--", linewidth=1.7, label=f"Mean: {series.mean():.2f}")
+        ax.axvline(float(series.median()), color=pal[2], linestyle=":", linewidth=1.8, label=f"Median: {series.median():.2f}")
+        ax.legend(facecolor=tok["fig_bg"], edgecolor=tok["spine"], labelcolor=tok["text"], fontsize=8.5)
         ax.set_title(title, fontsize=12, fontweight="bold", pad=10)
         ax.set_xlabel(target, fontsize=10)
         ax.set_ylabel("Frequency", fontsize=10)
@@ -284,23 +323,25 @@ def render_chart(
             top = counts
 
         title = spec.title or f"Share of {spec.x_col}"
+        tok = _get_tokens(spec.theme)
+        pal = tok["palette"]
         fig, ax = plt.subplots(figsize=(6.5, 5.2))
-        fig.patch.set_facecolor("#0F172A")
-        ax.set_facecolor("#0F172A")
+        fig.patch.set_facecolor(tok["fig_bg"])
+        ax.set_facecolor(tok["fig_bg"])
         wedges, texts, autotexts = ax.pie(
             top.values,
             labels=[_truncate_label(k, 18) for k in top.index],
             autopct="%1.1f%%",
             startangle=90,
-            colors=_PALETTE[: len(top)],
-            textprops={"color": "#E2E8F0", "fontsize": 9},
-            wedgeprops={"edgecolor": "#0F172A", "linewidth": 1.2},
+            colors=pal[: len(top)],
+            textprops={"color": tok["text"], "fontsize": 9},
+            wedgeprops={"edgecolor": tok["fig_bg"], "linewidth": 1.2},
         )
         for at in autotexts:
-            at.set_color("#0F172A")
+            at.set_color("#FAF9F5" if spec.theme == "light" else "#20231F")
             at.set_fontweight("bold")
             at.set_fontsize(8.5)
-        ax.set_title(title, fontsize=12, fontweight="bold", color="#F8FAFC", pad=12)
+        ax.set_title(title, fontsize=12, fontweight="bold", color=tok["text"], pad=12)
         path = _save_figure(fig, output_dir, "pie")
         return ChartArtifact(ctype, title, path, f"Category share breakdown for {spec.x_col}.", [spec.x_col])
 
@@ -319,8 +360,9 @@ def render_chart(
 
         title = spec.title or f"{spec.y_col} vs {spec.x_col}"
         fig, ax = plt.subplots(figsize=(7.5, 4.4))
-        _apply_chart_style(fig, ax)
-        ax.scatter(valid["x"], valid["y"], color=_PALETTE[4], alpha=0.65, edgecolors="#F8FAFC", linewidths=0.3, s=34)
+        tok = _apply_chart_style(fig, ax, spec.theme)
+        pal = tok["palette"]
+        ax.scatter(valid["x"], valid["y"], color=pal[1], alpha=0.72, edgecolors=tok["edge"], linewidths=0.4, s=36)
         ax.set_title(title, fontsize=12, fontweight="bold", pad=10)
         ax.set_xlabel(spec.x_col, fontsize=10)
         ax.set_ylabel(spec.y_col, fontsize=10)
@@ -337,7 +379,8 @@ def render_chart(
             raise ValueError(f"Column '{target_num}' has no numeric values.")
 
         fig, ax = plt.subplots(figsize=(7.5, 4.4))
-        _apply_chart_style(fig, ax)
+        tok = _apply_chart_style(fig, ax, spec.theme)
+        pal = tok["palette"]
 
         if spec.x_col and spec.x_col != target_num and spec.x_col in df.columns:
             work = pd.DataFrame({"cat": df[spec.x_col].astype(str), "val": y_s}).dropna()
@@ -355,15 +398,15 @@ def render_chart(
             cols = [target_num]
 
         for patch in bp["boxes"]:
-            patch.set_facecolor(_PALETTE[0])
+            patch.set_facecolor(pal[0])
             patch.set_alpha(0.75)
-            patch.set_edgecolor("#CBD5E1")
+            patch.set_edgecolor(tok["spine"])
         for med in bp["medians"]:
-            med.set_color("#22D3EE")
+            med.set_color(pal[1])
             med.set_linewidth(2)
         for element in ("whiskers", "caps"):
             for item in bp[element]:
-                item.set_color("#94A3B8")
+                item.set_color(tok["muted"])
 
         ax.set_ylabel(target_num, fontsize=10)
         ax.set_title(title, fontsize=12, fontweight="bold", pad=10)
@@ -393,11 +436,11 @@ def render_chart(
 
         title = spec.title or f"{metric_label}: {spec.color_col} vs {spec.x_col}"
         fig, ax = plt.subplots(figsize=(8.0, 5.0))
-        _apply_chart_style(fig, ax)
+        tok = _apply_chart_style(fig, ax, spec.theme)
         ax.grid(False)
-        im = ax.imshow(piv.values.astype(float), cmap="YlGnBu", aspect="auto")
+        im = ax.imshow(piv.values.astype(float), cmap="YlGnBu" if spec.theme == "dark" else "YlGn", aspect="auto")
         cbar = fig.colorbar(im, ax=ax)
-        cbar.ax.tick_params(colors="#CBD5E1", labelsize=8.5)
+        cbar.ax.tick_params(colors=tok["muted"], labelsize=8.5)
         ax.set_xticks(np.arange(piv.shape[1]))
         ax.set_xticklabels([_truncate_label(c, 14) for c in piv.columns], rotation=30, ha="right")
         ax.set_yticks(np.arange(piv.shape[0]))
@@ -419,11 +462,11 @@ def render_chart(
     corr = df[num_cols].corr().fillna(0.0)
     title = spec.title or "Numeric Correlation Matrix"
     fig, ax = plt.subplots(figsize=(max(6.0, len(num_cols) * 0.75), max(5.0, len(num_cols) * 0.65)))
-    _apply_chart_style(fig, ax)
+    tok = _apply_chart_style(fig, ax, spec.theme)
     ax.grid(False)
-    im = ax.imshow(corr.values, cmap="coolwarm", vmin=-1.0, vmax=1.0, aspect="auto")
+    im = ax.imshow(corr.values, cmap="BrBG", vmin=-1.0, vmax=1.0, aspect="auto")
     cbar = fig.colorbar(im, ax=ax)
-    cbar.ax.tick_params(colors="#CBD5E1", labelsize=8.5)
+    cbar.ax.tick_params(colors=tok["muted"], labelsize=8.5)
     ax.set_xticks(np.arange(len(num_cols)))
     ax.set_xticklabels([_truncate_label(c, 14) for c in num_cols], rotation=35, ha="right")
     ax.set_yticks(np.arange(len(num_cols)))
@@ -447,6 +490,7 @@ def recommend_charts(
     preferred_types: Optional[List[str]] = None,
     groupby_col: Optional[str] = None,
     metric_col: Optional[str] = None,
+    theme: str = "light",
 ) -> List[ChartSpec]:
     """Automatically recommend sensible, non-redundant charts for a dataset."""
     prof = profile or profile_dataset(df)
@@ -487,22 +531,24 @@ def recommend_charts(
         elif ctype == "correlation_matrix" and len(num_cols) >= 2:
             specs.append(ChartSpec("correlation_matrix"))
 
+    for s in specs:
+        s.theme = theme
     if specs:
         return specs[:4]
 
     # Automatic fallback recommendations when none requested
     if best_cat and primary_num:
-        specs.append(ChartSpec("bar", x_col=best_cat, y_col=primary_num, aggregation="sum"))
+        specs.append(ChartSpec("bar", x_col=best_cat, y_col=primary_num, aggregation="sum", theme=theme))
     elif best_cat:
-        specs.append(ChartSpec("horizontal_bar", x_col=best_cat, aggregation="count"))
+        specs.append(ChartSpec("horizontal_bar", x_col=best_cat, aggregation="count", theme=theme))
 
     if dt_cols and primary_num:
-        specs.append(ChartSpec("line", x_col=dt_cols[0], y_col=primary_num, aggregation="sum"))
+        specs.append(ChartSpec("line", x_col=dt_cols[0], y_col=primary_num, aggregation="sum", theme=theme))
     elif primary_num:
-        specs.append(ChartSpec("histogram", x_col=primary_num))
+        specs.append(ChartSpec("histogram", x_col=primary_num, theme=theme))
 
     if len(num_cols) >= 2:
-        specs.append(ChartSpec("correlation_matrix"))
+        specs.append(ChartSpec("correlation_matrix", theme=theme))
 
     return specs[:4]
 
