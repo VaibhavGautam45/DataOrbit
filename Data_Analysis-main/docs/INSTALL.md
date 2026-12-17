@@ -1,125 +1,92 @@
-# Installation Guide
+# Installation & Deployment Guide
 
-This guide walks you through setting up and running the **AI Data Analyst Agent** on your machine, step by step. No prior experience needed.
+This guide explains how to set up, run, test, and deploy **DataOrbit**.
 
-## 1. Install Python
+---
 
-You need **Python 3.10 or newer**.
+## 1. Prerequisites
 
-Check if you already have it:
+- **Python 3.10+** (tested on Python 3.13.7 and 3.11)
+- A free Groq API key from [console.groq.com/keys](https://console.groq.com/keys) _(optional if you only use offline profiling, quality checks, cleaning, and visualization)_
 
-```bash
-python --version
-```
+---
 
-If you don't have Python, download it from [python.org/downloads](https://www.python.org/downloads/) and install it (make sure to check "Add Python to PATH" during setup on Windows).
+## 2. Create & Activate Virtual Environment
 
-## 2. Create a Virtual Environment
+### Windows (PowerShell)
 
-A virtual environment keeps this project's packages separate from the rest of your system.
-
-### Windows (PowerShell or Command Prompt)
-
-```bash
+```powershell
 python -m venv .venv
+.venv\Scripts\Activate.ps1
 ```
 
 ### Linux / macOS
 
 ```bash
 python3 -m venv .venv
-```
-
-## 3. Activate the Virtual Environment
-
-### Windows (PowerShell)
-
-```bash
-.venv\Scripts\Activate.ps1
-```
-
-### Windows (Command Prompt)
-
-```bash
-.venv\Scripts\activate.bat
-```
-
-### Linux / macOS
-
-```bash
 source .venv/bin/activate
 ```
 
-You'll know it worked because your terminal prompt will now start with `(.venv)`.
+---
 
-## 4. Install Requirements
+## 3. Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-This installs Streamlit, LangChain, LangGraph, Pandas, Matplotlib, and everything else the app needs.
+This installs Streamlit, LangChain, LangGraph, `langchain-groq`, Pandas, Matplotlib, `openpyxl` (`.xlsx`), `xlrd` (`.xls`), `reportlab` (PDF export), and `pytest`.
 
-## 5. Create Your `.env` File
+---
 
-Copy the example file:
+## 4. Configure Environment Variables
 
-**Windows:**
-```bash
+Copy `.env.example` to `.env`:
+
+```powershell
 copy .env.example .env
 ```
 
-**Linux / macOS:**
-```bash
-cp .env.example .env
-```
+Edit `.env` and add your Groq API key:
 
-## 6. Add Your Groq API Key
-
-Get a free API key at [console.groq.com/keys](https://console.groq.com/keys).
-
-Open the `.env` file in any text editor and paste your key:
-
-```
+```env
 GROQ_API_KEY=gsk_your_actual_key_here
+GROQ_MODEL_NAME=openai/gpt-oss-120b
+DATAORBIT_MAX_UPLOAD_MB=50
+DATAORBIT_MAX_RESULT_ROWS=50
+DATAORBIT_LLM_TIMEOUT_SECONDS=45
+DATAORBIT_LLM_MAX_RETRIES=2
 ```
 
-Save the file. **Never share this file or commit it to git.**
+> **Security Note:** Never commit `.env` to Git. It is excluded by `.gitignore`.
 
-## 7. Run the App
+---
+
+## 5. Run DataOrbit Locally
 
 ```bash
 streamlit run main.py
 ```
 
-Your browser should automatically open to `http://localhost:8501`. If it doesn't, copy that URL into your browser manually.
-
-## 8. Try It Out
-
-1. In the sidebar, upload `data/sample_data.csv` (included in this project).
-2. Wait for the green "Loaded" confirmation.
-3. Type a question, e.g. *"Which product generated the highest revenue?"*
-4. Click **Analyze**.
-5. Expand the **Statistics**, **Charts**, **AI Insights**, and **Final Report** sections to see the results.
+Open `http://localhost:8501` in your browser.
 
 ---
 
-## Troubleshooting
+## 6. Run Automated Tests
 
-| Problem | Solution |
-|---|---|
-| `GROQ_API_KEY is missing` error | Make sure `.env` exists in the project root and contains a valid key, then restart Streamlit. |
-| `streamlit: command not found` | Make sure your virtual environment is activated before running the command. |
-| PowerShell blocks `Activate.ps1` | Run PowerShell as Administrator and execute: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
-| CSV upload fails | Make sure the file is a valid, non-empty `.csv` file. |
-| Charts don't show up | Make sure `matplotlib` installed correctly (`pip show matplotlib`). |
-| Slow or failed AI responses | Check your internet connection and that your Groq API key is valid and has quota remaining. |
+```bash
+pytest -v
+```
 
-## Expected Output
+All tests run offline without requiring a live Groq API key.
 
-When everything works, you should see:
+---
 
-- A clean web page titled **"AI Data Analyst Agent"**
-- A sidebar with upload, API status (green), and reset controls
-- A data preview table after uploading a CSV
-- After clicking **Analyze**: statistics tables, relevant charts, an AI-written insights section, and a downloadable markdown report
+## 7. Deployment (Streamlit Community Cloud / Container)
+
+DataOrbit uses relative paths only, requires no local database, and reads configuration from environment variables or Streamlit secrets:
+
+1. Ensure `.env` and `.venv` are **not** committed.
+2. Point the hosting platform entrypoint to `main.py`.
+3. Provide `GROQ_API_KEY` (and optional `GROQ_MODEL_NAME`) as platform environment variables / secrets.
+4. For Docker or Codespaces, `.devcontainer/devcontainer.json` is pre-configured to install `requirements.txt` and launch `streamlit run main.py`.
